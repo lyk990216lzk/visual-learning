@@ -1,0 +1,28 @@
+# Dependabot 配置草案（当前仓库未配置，仅作草案）
+
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+    open-pull-requests-limit: 5
+    groups:
+      patch-updates:
+        patterns: ["*"]
+        update-types: ["patch"]
+    ignore:
+      - dependency-name: "torch"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "torchvision"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: npm
+    directory: "/frontend"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+说明：本机仓库无 .github 目录，上述配置尚未落地，故无真实自动 PR 截图。

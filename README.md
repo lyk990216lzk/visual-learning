@@ -1,330 +1,1150 @@
 # 基于多种深度学习经典模型的视觉学习系统
 
-一个前后端分离的视觉学习平台：**Vue 3 + Vite + Element Plus + ECharts** 做前端，
-**Python + Django + DRF + PyTorch** 做后端，内置 **10 种经典卷积神经网络**，
-支持在线训练、单图识别、多模型对比、批量识别、评估指标可视化与识别历史统计。
+一个前后端分离的视觉学习与模型训练平台：
 
-所有网络结构均为**从零实现**（不依赖任何在线预训练权重），因此在完全离线的环境下也能跑通
-「数据集 → 训练 → 评估 → 推理 → 统计」的完整闭环；同时提供一键生成的合成演示数据集，
-训练一个 LeNet-5 只需十几秒，训练一个 ResNet-18 到 90% 准确率也只需约 100 秒（纯 CPU）。
+- 前端：Vue 3、Vite、Element Plus、ECharts
+- 后端：Python、Django、Django REST Framework、PyTorch
+- 数据库：MySQL；单容器演示也可使用 SQLite
+- 视觉任务：图片识别、目标检测、语义分割
 
----
+系统覆盖：
 
-## 一、功能总览
+```text
+数据集上传 → 训练任务 → 模型评估 → 视觉识别 → 多模型对比 → 识别历史
+```
+
+内置 10 种图片分类网络、5 种 YOLO 目标检测结构和 3 种语义分割网络。
+经典分类网络和分割网络从零训练；YOLO 后端使用 Ultralytics，首次使用时可能
+需要下载对应模型结构配置。
+
+## 文档导航
+
+- [功能概览](#一功能)
+- [支持模型](#二支持的模型)
+- [视觉识别流程](#三视觉识别流程)
+- [识别历史](#四识别历史)
+- [数据集格式](#五数据集格式)
+- [运行环境](#六运行环境)
+- [Docker 部署](#七docker-部署)
+- [本地开发](#八本地开发)
+- [默认账号](#九默认账号)
+- [目录结构](#十目录结构)
+- [主要 API](#十一主要-api)
+- [Git 数据说明](#十二git-中不会保存的数据)
+- [详细业务流程](#详细业务流程)
+- [配置参数](#配置参数)
+- [API 调用示例](#api-调用示例)
+- [部署检查清单](#部署检查清单)
+- [故障排查](#故障排查)
+- [测试与验证](#十三测试)
+- [已知限制](#十四已知限制)
+
+## 系统架构
+
+```text
+浏览器
+  │
+  ├─ Vue 页面 / Element Plus / ECharts
+  │
+  └─ /api、/media
+        │
+        ▼
+Django + DRF
+  ├─ 认证与权限
+  ├─ 数据集解析与统计
+  ├─ 训练任务管理
+  ├─ 识别记录与统计
+  └─ SPA 静态页面托管
+        │
+        ├─ MySQL / SQLite
+        │
+        ├─ backend/data/datasets
+        ├─ backend/data/weights
+        ├─ backend/data/cache
+        ├─ backend/media/uploads
+        │
+        └─ PyTorch
+             ├─ torchvision 分类网络
+             ├─ Ultralytics YOLO
+             └─ FCN / U-Net / DeepLabv3
+```
+
+训练任务由 Django 进程中的后台线程启动。浏览器通过进度接口轮询任务状态，
+任务完成时生成 `TrainedModel`，权重写入 `backend/data/weights/`。
+
+## 一、功能
 
 | 模块 | 能力 |
 | --- | --- |
-| 系统概览 | 数据集 / 模型 / 识别次数 / 平均准确率统计，识别趋势折线图，结构准确率排行，最优模型与环境信息 |
-| 用户登录 | 独立的登录页（新疆师范大学标识），Token 鉴权，路由守卫，登录态持久化，修改密码、安全退出；除登录与健康检查外全部接口需要登录 |
-| 角色权限 | 两级角色：**管理员**可管理数据集、发起训练、管理模型、清空记录与维护账号；**普通用户**只能识别图片、查看模型库与识别历史。前端菜单与按钮按角色显示，后端接口同步强制校验 |
-| 用户管理 | 管理员专用页面：新建用户、编辑资料、切换角色、重置密码、启用/停用、删除；含「不能删除自己 / 至少保留一个管理员」等安全约束 |
-| 图像识别 | 拖拽上传或使用内置样例图，选择已训练模型，输出 Top-K 概率、置信度环、Softmax 全类别概率饼图、单张耗时 |
-| 批量识别 | 一次上传最多 20 张图片，使用同一模型批量推理，结果表格展示缩略图、预测类别、置信度与耗时 |
-| 模型对比 | 同一张图片同时送入多个模型，给出多数投票共识结果、一致率、各模型 Top-3 概率对比柱状图与耗时对比 |
-| 模型训练 | 图形化配置超参数（结构 / 数据集 / 输入尺寸 / 轮数 / 批大小 / 学习率 / 优化器 / 策略 / 增强 / 设备），后台线程训练，实时进度条、Loss/Acc 双轴曲线、训练日志滚动、可中止可删除 |
-| 模型库 | 10 种经典结构卡片（年份 / 流派 / 参数量 / CPU 推理耗时 / 特点），已训练模型管理（设为默认、重新评估、下载 .pt、删除），混淆矩阵热力图、分类别精确率/召回率/F1、训练曲线、参数量-准确率散点图 |
-| 数据集 | 一键生成演示数据集、上传 zip 自定义数据集（ImageFolder 结构）、类别分布饼图、样本预览、统计刷新 |
-| 识别历史 | 按模型 / 类别 / 来源 / 文件名筛选，分页浏览，删除与清空，每日识别量、类别分布、模型使用分布统计 |
-| 操作日志 | 右下角「操作日志」浮窗实时记录页面访问与识别 / 训练 / 模型 / 数据集 / 用户操作，展示成功失败、耗时与关键结果，支持按模块筛选、搜索、导出与清空 |
+| 登录与权限 | Token 登录、路由守卫、普通用户和管理员权限 |
+| 数据看板 | 数据集、模型、识别次数、置信度、耗时和运行环境 |
+| 用户管理 | 新增、编辑、启停、重置密码和角色维护 |
+| 数据集 | ZIP 上传、格式校验、样例预览和类别统计 |
+| 模型训练 | 任务配置、设备选择、进度、曲线、日志和中止 |
+| 视觉识别 | 功能、模型、训练任务、单图和批量识别 |
+| 多模型对比 | 分类投票、检测 IoU 对比、分割像素一致性 |
+| 识别历史 | 条件联动、批次聚合、统计、导出和明细 |
+| 模型库 | 默认模型、指标、混淆矩阵、下载和删除 |
+| 操作日志 | 左侧菜单入口，记录页面访问和请求成功/失败 |
 
----
+## 二、支持的模型
 
-## 二、内置的 10 种经典模型
+### 图片识别
 
-| 网络 | 年份 | 流派 | 默认输入 | 关键思想 |
-| --- | --- | --- | --- | --- |
-| LeNet-5 | 1998 | CNN 奠基 | 32 | 局部感受野 + 权值共享，首个成功落地的卷积网络 |
-| AlexNet | 2012 | 深度 CNN 起点 | 224 | ReLU、Dropout、数据增强、GPU 训练，ImageNet 夺冠 |
-| VGG-11 | 2014 | 深度堆叠 | 224 | 全部使用 3×3 小卷积核堆叠 |
-| VGG-16 | 2014 | 深度堆叠 | 224 | 13 卷积 + 3 全连接，迁移学习经典骨干 |
-| GoogLeNet | 2014 | 多尺度并行 | 224 | Inception 模块、1×1 卷积降维、辅助分类器 |
-| ResNet-18 | 2015 | 残差学习 | 224 | 残差连接解决深层网络退化 |
-| ResNet-50 | 2015 | 残差学习 | 224 | Bottleneck 结构，工业界事实标准骨干 |
-| DenseNet-121 | 2016 | 密集连接 | 224 | 层间密集连接，特征复用、缓解梯度消失 |
-| MobileNetV2 | 2018 | 轻量化 | 224 | 倒残差 + 深度可分离卷积，移动端部署 |
-| SqueezeNet | 2016 | 轻量化 | 224 | Fire 模块压缩参数量到 1.2M |
-
-模型定义全部位于 [`backend/ml/zoo.py`](backend/ml/zoo.py)，元信息注册表位于
-[`backend/ml/registry.py`](backend/ml/registry.py)。每个网络的末端都使用自适应池化，
-因此同一个结构既支持 32×32 的小数据集，也支持 224×224 的 ImageNet 风格输入。
-
----
-
-## 三、快速开始
-
-### 0. 两种角色的权限一览
-
-| 功能 | 普通用户 student | 管理员 admin |
-| --- | --- | --- |
-| 系统概览、图像识别、多模型对比 | ✅ | ✅ |
-| 模型库（查看指标、下载权重） | ✅ | ✅ |
-| 识别历史（查询、统计） | ✅ | ✅ |
-| 模型训练（发起 / 中止 / 删除） | ❌ | ✅ |
-| 数据集（上传 / 生成 / 删除 / 刷新） | ❌ | ✅ |
-| 模型管理（激活 / 重新评估 / 删除） | ❌ | ✅ |
-| 清空识别记录 / 删除记录 | ❌ | ✅ |
-| 用户管理页面与接口 | ❌ | ✅ |
-| Django 后台 `/admin/` | ❌ | ✅ |
-
-普通用户访问受限页面会被前端路由守卫拦回系统概览；即使绕过界面直接调接口，后端也会返回
-`403 {"detail": "该操作需要管理员权限..."}`，权限校验以后端为准。
-
-### 1. 环境要求
-
-- Python 3.10+（推荐 3.10 / 3.11）
-- Node.js 18+
-- 可选：支持 CUDA 的 GPU；本机为 Apple Silicon 时可尝试 `mps` 设备（默认 `auto` 自动探测）
-
-### 2. 后端启动
-
-```bash
-# 在项目根目录
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-cd backend
-python manage.py migrate                 # 初始化数据库
-python manage.py create_default_user     # 创建登录账号（admin/admin123、student/123456）
-python manage.py build_demo_dataset      # 生成演示数据集（6 类几何图形）
-python manage.py runserver 8000          # 启动 API 服务
+```text
+LeNet-5、AlexNet、VGG-11、VGG-16、GoogLeNet
+ResNet-18、ResNet-50、DenseNet-121、MobileNetV2、SqueezeNet
 ```
 
-默认账号（可在 `backend/config/settings.py` 的 `DEMO_ACCOUNTS` 中修改，或执行
-`python manage.py create_default_user --reset` 重置密码）：
+### 目标检测
 
-| 账号 | 密码 | 角色 | 说明 |
-| --- | --- | --- | --- |
-| admin | admin123 | 管理员 | 数据集的增删、发起训练、模型管理、清空记录、用户管理，也可登录 Django Admin（/admin/） |
-| student | 123456 | 普通用户 | 识别图片、多模型对比、浏览模型库与识别历史（无任何管理权限） |
-
-建议答辩时分别用这两个账号登录演示，界面差异一目了然；新增账号可在「用户管理」页面完成。
-
-登录页还会从 `/api/auth/config/` 读取站点信息，把 `SHOW_DEMO_ACCOUNT` 设为 `False`
-（或设置环境变量 `IR_SHOW_DEMO_ACCOUNT=0`）即可隐藏页面上的演示账号提示。
-
-登录页默认使用内置的占位校徽；若要换成学校官方校徽，把图片命名为 `logo.png` 放到
-`frontend/public/` 目录后重新构建即可（`npm run build`）。
-
-可选：命令行方式训练（等价于前端「模型训练」页面）
-
-```bash
-python manage.py train -a resnet18 -d 演示数据集-几何图形 -e 12 --image-size 64 --lr 0.01
-python manage.py init_demo --train       # 一键：生成数据集 + 训练 lenet5/alexnet/resnet18
+```text
+YOLOv3、YOLOv5、YOLOv8、YOLOv10、YOLOv11
 ```
 
-### 3. 前端启动
+### 语义分割
+
+```text
+FCN、U-Net、DeepLabv3
+```
+
+模型实现位于：
+
+```text
+backend/ml/zoo.py
+backend/ml/registry.py
+backend/ml/detection.py
+backend/ml/segmentation.py
+```
+
+## 三、视觉识别流程
+
+1. 选择识别功能：图片识别、目标检测或语义分割。
+2. 选择网络结构。
+3. 选择该结构下已完成的训练任务。
+4. 选择单图识别或批量识别。
+5. 选择数据集样例或本地图片。
+6. 在结果页查看分类 Top-K、检测框或分割掩膜。
+
+单图任务的数据集样例和本地图片互斥。批量识别单次最多处理 20 张图片。
+
+多模型对比要求：
+
+- 同一识别功能。
+- 同一数据集。
+- 2～6 个训练完成的模型。
+- 为每个模型选择对应的训练任务。
+
+对比结果的计算方式：
+
+- 分类：按宏 F1/准确率选择参考模型，计算共识类别和一致率。
+- 检测：以参考模型的检测实例为中心，通过类别和 BBox IoU 匹配。
+- 分割：计算模型掩膜之间的像素一致率和分类别 IoU。
+
+## 四、识别历史
+
+筛选顺序：
+
+```text
+时间范围 → 识别功能 → 网络结构 → 任务名称
+→ 预测类别 → 识别来源 → 文件名
+```
+
+查询行为：
+
+- 网络结构随识别功能联动。
+- 训练任务随功能和结构联动。
+- 预测类别优先取自所选训练任务的类别列表。
+- 统计卡片、图表和记录列表使用同一组条件。
+- 默认按 `group_id` 聚合识别批次。
+- 多模型对比和批量识别的明细可以在批次中展开。
+- 支持 CSV 导出、删除记录和管理员清空。
+
+操作日志保存在浏览器 `sessionStorage`：
+
+```text
+key: ir_operation_logs
+最多保留约 300 条
+```
+
+它不是从 `work/` 或数据库读取的。
+
+## 五、数据集格式
+
+数据集通过 ZIP 上传，单个 ZIP 最大 500 MB。
+
+### 图片识别
+
+自动划分：
+
+```text
+dataset/
+├── cat/
+│   ├── 001.jpg
+│   └── 002.jpg
+└── dog/
+    ├── 001.jpg
+    └── 002.jpg
+```
+
+固定划分：
+
+```text
+dataset/
+├── train/
+│   ├── cat/
+│   └── dog/
+└── val/
+    ├── cat/
+    └── dog/
+```
+
+要求：至少 2 个类别、至少 4 张图片、每个类别非空。
+支持 JPG、JPEG、PNG、BMP、GIF 和 WebP。
+
+### 目标检测
+
+```text
+dataset/
+├── data.yaml
+├── images/train/
+├── images/val/
+├── labels/train/
+└── labels/val/
+```
+
+图片与同名 YOLO `.txt` 标注必须一一对应。只提供 `train` 时，
+训练阶段按验证集比例自动划分。
+
+### 语义分割
+
+```text
+dataset/
+├── classes.json
+├── images/
+│   ├── train/
+│   └── val/
+└── masks/
+    ├── train/
+    └── val/
+```
+
+要求：
+
+- 图片和同名 PNG 掩膜尺寸一致。
+- 掩膜为单通道 `L` 或调色板 `P` PNG。
+- 像素值必须在 `0～类别数-1` 范围内。
+- 至少包含背景和一个前景类别。
+
+## 六、运行环境
+
+- Python 3.10+
+- `uv 0.11.17`
+- Node.js 18+，仅开发或重新构建前端时需要
+- MySQL 8.0 或 SQLite
+- 可选 NVIDIA GPU / Apple MPS
+
+安装 Python 依赖：
+
+```bash
+uv sync --frozen
+```
+
+构建前端：
 
 ```bash
 cd frontend
-npm install
-npm run dev        # 开发模式：http://localhost:5173（已配置 /api 与 /media 代理到 8000）
-npm run build      # 生产构建：产物在 frontend/dist，Django 会自动托管，访问 http://127.0.0.1:8000 即可
+npm ci
+npm run build
 ```
 
-> 生产模式下不需要单独启动前端服务：`npm run build` 后 Django 会接管 `frontend/dist`，
-> 同时把前端路由回退到 `index.html`，实现单端口部署。
+生成目录：
 
-### 4. 第一次使用建议流程
-
-1. 打开「数据集」页面 → 点击 **生成演示数据集**（约 2 秒，产出 1440 张 6 类几何图形）。
-2. 打开「模型训练」页面 → 选择 `LeNet-5` → 点击 **开始训练**（CPU 下十几秒完成）。
-3. 打开「图像识别」页面 → 点击内置样例图 → 选择刚训练好的模型 → **开始识别**。
-4. 再训练一个 `ResNet-18`，回到「模型对比」页面就能看到两个模型的预测差异与共识结果。
-
-### 5. 切换到 MySQL（可选）
-
-系统默认使用 SQLite（零配置、便于演示）。如果要部署成多人使用的环境，可切换到 MySQL，
-**业务代码无需改动**，只改环境变量。推荐用 Docker 运行 MySQL（不污染本机环境，删起来干净）。
-
-#### 方式一：Docker（推荐）
-
-```bash
-# ① 启动 MySQL 8.0 容器并等待就绪（首次会拉取镜像，约 600MB）
-docker compose up -d
-docker compose ps                       # STATUS 显示 (healthy) 即可用
-
-# ② 建表 + 迁移现有 SQLite 数据（导出 → 建表 → 导入 → 校验）
-bash scripts/migrate_to_mysql.sh
-
-# ③ 以 MySQL 模式启动后端
-cd backend
-IR_DB_ENGINE=mysql IR_DB_USER=ir_user IR_DB_PASSWORD=ir_pass_2026 \
-python manage.py runserver 8000
+```text
+frontend/dist/
 ```
 
-数据库连接信息写在 `docker-compose.yml` 里（库名 `image_recognition`，账号 `ir_user / ir_pass_2026`，
-root 密码 `root_pass_2026`），服务端字符集已固定为 `utf8mb4`，数据通过数据卷 `mysql_data` 持久化。
+## 七、Docker 部署
 
-常用命令：
+### 构建前要求
 
-```bash
-docker compose stop            # 停止（数据保留）
-docker compose start           # 再次启动
-docker compose logs -f mysql   # 查看日志
-docker compose down            # 删除容器与网络（数据卷保留）
-docker compose down -v         # 连数据一起删除（清空数据库，慎用）
-```
+Dockerfile 直接复制已构建的 `frontend/dist`，镜像内不会安装 Node：
 
-也可以一条命令完成「启动 + 迁移」：`bash scripts/mysql_docker_up.sh --migrate`
-
-#### 方式二：本机安装 MySQL
-
-```bash
-brew install mysql && brew services start mysql
-mysql -u root < scripts/mysql_setup.sql     # 建库 + 建专用账号（utf8mb4）
-bash scripts/migrate_to_mysql.sh
-```
-
-可配置的环境变量：
-
-| 变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `IR_DB_ENGINE` | `sqlite` | 设为 `mysql` 即切换到 MySQL |
-| `IR_DB_NAME` | `image_recognition` | 数据库名 |
-| `IR_DB_USER` / `IR_DB_PASSWORD` | `ir_user` / `ir_pass_2026` | 账号密码（生产环境请修改） |
-| `IR_DB_HOST` / `IR_DB_PORT` | `127.0.0.1` / `3306` | 连接地址 |
-
-想切回 SQLite 时，去掉 `IR_DB_ENGINE` 环境变量即可，原来的 `backend/db.sqlite3` 仍然保留。
-驱动方面项目已内置纯 Python 的 `pymysql`（免编译）；若安装过 MySQL 本机开发包，也可以
-`pip install mysqlclient` 获得更好的性能，程序会优先使用它。
-
-`scripts/migrate_to_mysql.sh` 会先把 SQLite 数据导出到 `work/sqlite_dump.json`，
-再在 MySQL 上建表并导入，最后打印各表行数校验，整个过程可重复执行。
-
----
-
-## 四、目录结构
-
-```
+```text
 recognition/
-├── backend/                          # Django 后端
-│   ├── config/                       # settings / urls / wsgi / asgi / SPA 托管
+├── Dockerfile
+├── .dockerignore
+├── docker-compose.yml
+├── pyproject.toml
+├── uv.lock
+├── backend/
+└── frontend/dist/
+```
+
+修改前端源码后必须先执行：
+
+```bash
+cd frontend
+npm ci
+npm run build
+```
+
+### 启动
+
+```bash
+docker compose config
+docker compose up -d --build
+docker compose ps
+```
+
+访问：
+
+```text
+http://服务器IP:8000
+```
+
+应用容器启动时自动执行：
+
+```bash
+python manage.py migrate --noinput
+python manage.py create_default_user
+python manage.py runserver 0.0.0.0:8000 --noreload
+```
+
+### MySQL
+
+Compose 使用 `mysql:8.0`：
+
+```text
+数据库：image_recognition
+用户：ir_user
+密码：ir_pass_2026
+root 密码：root_pass_2026
+应用连接地址：mysql:3306
+```
+
+### 数据目录
+
+当前 Compose 将数据挂载到：
+
+```text
+/data/recognition/backend-data → /app/backend/data
+/data/recognition/media        → /app/backend/media
+/data/recognition/mysql        → /var/lib/mysql
+```
+
+需要提前保证 `/data` 有足够空间。
+
+### GPU
+
+Compose 使用 NVIDIA 设备预留。CUDA 主机需要：
+
+```text
+NVIDIA 驱动
+NVIDIA Container Toolkit
+Docker GPU runtime
+```
+
+检查：
+
+```bash
+docker compose exec app python -c \
+"import torch; print(torch.version.cuda); print(torch.cuda.is_available()); print(torch.cuda.device_count())"
+```
+
+当前训练任务不会自动把一个任务分散到多张 GPU。
+
+### 镜像构建方式
+
+Dockerfile 使用多阶段构建：
+
+```text
+dependencies 阶段
+├── 安装 uv
+├── uv sync --frozen
+└── 生成 /opt/venv
+
+runtime 阶段
+├── 安装 OpenCV 等系统库
+├── 复制 /opt/venv
+├── 复制后端代码
+└── 复制 frontend/dist
+```
+
+uv 下载缓存不进入最终镜像。CUDA 版 PyTorch 会使最终镜像达到数 GB。
+
+## 八、本地开发
+
+### SQLite
+
+```bash
+export IR_DB_ENGINE=sqlite
+
+uv sync --frozen
+
+cd backend
+uv run python manage.py migrate
+uv run python manage.py create_default_user
+uv run python manage.py build_demo_dataset
+uv run python manage.py runserver 8000
+```
+
+### MySQL
+
+`backend/config/settings.py` 当前默认使用 SQLite（零配置演示）。使用 MySQL 时必须显式设置
+`IR_DB_ENGINE=mysql`；容器内由 `docker-compose.yml` 注入该变量，因此双容器部署默认连 MySQL。
+业务账号口令的默认值以 `settings.py` 和 `docker-compose.yml` 中的 `ir_pass_2026` 为准。
+
+```bash
+export IR_DB_ENGINE=mysql
+export IR_DB_NAME=image_recognition
+export IR_DB_USER=ir_user
+export IR_DB_PASSWORD=ir_pass_2026
+export IR_DB_HOST=127.0.0.1
+export IR_DB_PORT=3306
+
+cd backend
+uv run python manage.py migrate
+uv run python manage.py create_default_user
+uv run python manage.py runserver 8000
+```
+
+已有 SQLite 数据迁移到 MySQL：
+
+```bash
+bash scripts/migrate_to_mysql.sh
+```
+
+### 前端开发
+
+```bash
+cd frontend
+npm run dev
+```
+
+默认地址：
+
+```text
+http://localhost:5173
+```
+
+Vite 会将 `/api` 和 `/media` 代理到 `http://127.0.0.1:8000`。
+
+可使用：
+
+```bash
+VITE_BACKEND=http://127.0.0.1:8500 npm run dev
+```
+
+## 九、默认账号
+
+| 账号 | 密码 | 角色 |
+| --- | --- | --- |
+| admin | admin123 | 管理员 |
+| student | 123456 | 普通用户 |
+
+创建或重置：
+
+```bash
+python manage.py create_default_user
+python manage.py create_default_user --reset
+```
+
+隐藏登录页演示账号提示：
+
+```bash
+export IR_SHOW_DEMO_ACCOUNT=0
+```
+
+该设置不会删除已有账号。
+
+## 十、目录结构
+
+```text
+recognition/
+├── backend/
+│   ├── config/
 │   ├── apps/recognition/
-│   │   ├── models.py                 # Dataset / TrainingRun / TrainedModel / PredictionRecord
-│   │   ├── serializers.py            # 请求校验与响应结构
-│   │   ├── views/                    # auth / architecture / dataset / training / model_registry / recognize / record / dashboard
-│   │   ├── permissions.py            # 角色权限：IsAdminOrReadOnly / IsAdmin（管理员=is_staff）
-│   │   ├── management/commands/      # build_demo_dataset / train / init_demo / create_default_user
+│   │   ├── views/
+│   │   ├── management/commands/
 │   │   └── migrations/
-│   ├── ml/                           # 算法层（与 Django 解耦，可单独使用）
-│   │   ├── zoo.py                    # 10 种经典网络的从零实现
-│   │   ├── registry.py               # 模型元信息与参数量/耗时统计
-│   │   ├── datasets.py               # ImageFolder 扫描、分层划分、数据增强、演示数据集生成
-│   │   ├── engine.py                 # 训练/验证循环、优化器与学习率策略
-│   │   ├── metrics.py                # 混淆矩阵、精确率/召回率/F1
-│   │   ├── predictor.py              # 权重缓存、单图推理、多模型对比推理
-│   │   └── trainer.py                # 后台训练线程管理与进度回写
-│   ├── data/                         # datasets/（数据集）、weights/（权重）——运行时生成
-│   ├── media/                        # 上传的识别图片
+│   ├── ml/
+│   ├── data/                  # 数据集、权重和缓存，不提交 Git
+│   ├── media/                 # 识别图片，不提交 Git
 │   └── manage.py
-├── frontend/                         # Vue 3 前端
-│   ├── src/api/                      # axios 封装（自动附加 Token、401 自动跳登录）
-│   ├── src/store/                    # Pinia 全局状态（app / auth）
-│   ├── src/router/                   # 路由 + 登录守卫
-│   ├── src/layouts/                  # 主框架布局（侧边栏 + 顶栏 + 用户菜单）
-│   ├── src/components/               # StatCard / ProbBars / EChart
-│   ├── src/views/                    # Login / Dashboard / Recognize / Compare / Training / Models / Datasets / Records / Users
-│   ├── public/                       # 静态资源（放入 logo.png 可替换登录页校徽）
-│   └── vite.config.js
-├── docs/设计文档.md                   # 需求分析、总体设计、算法设计、测试与结论
-├── docker-compose.yml                # Docker 版 MySQL 8.0（可选）
-├── scripts/                          # setup / start-backend / start-frontend / mysql 相关脚本
+├── frontend/
+│   ├── src/
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── layouts/
+│   │   ├── router/
+│   │   ├── store/
+│   │   ├── styles/
+│   │   ├── utils/
+│   │   └── views/
+│   ├── public/
+│   ├── dist/                  # 构建产物，不提交 Git
+│   ├── vite.config.js
+│   └── package.json
+├── docs/
+├── scripts/
+├── Dockerfile
+├── .dockerignore
+├── docker-compose.yml
+├── pyproject.toml
+├── uv.lock
 └── requirements.txt
 ```
 
----
+## 十一、主要 API
 
-## 五、API 一览（前缀 `/api/`）
+所有业务接口前缀为 `/api/`。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| POST | `/api/auth/login/` | 登录，返回 Token 与用户信息（无需鉴权） |
-| POST | `/api/auth/logout/` | 退出登录（注销当前 Token） |
-| GET | `/api/auth/profile/` | 当前用户信息（含识别次数） |
-| PATCH | `/api/auth/profile/` | 修改昵称与邮箱 |
-| POST | `/api/auth/password/` | 修改密码，旧 Token 全部失效并签发新 Token |
-| GET | `/api/auth/config/` | 登录页配置：校名、系统名、演示账号（无需鉴权） |
-| GET | `/api/users/` | 用户列表（仅管理员，支持按用户名搜索、按角色筛选） |
-| POST | `/api/users/` | 新建用户（仅管理员） |
-| PATCH | `/api/users/{id}/` | 修改用户资料 / 角色 / 状态（仅管理员） |
-| POST | `/api/users/{id}/reset-password/` | 重置密码，该账号所有登录状态失效（仅管理员） |
-| POST | `/api/users/{id}/toggle-active/` | 启用 / 停用账号（仅管理员） |
-| DELETE | `/api/users/{id}/` | 删除账号（仅管理员，自己 / 最后一个管理员不可删） |
-| GET | `/api/health/` | 健康检查 |
-| GET | `/api/system/` | 运行环境（Python / PyTorch / 设备 / 支持结构） |
-| GET | `/api/dashboard/` | 首页聚合统计 |
-| GET | `/api/architectures/` | 经典模型结构列表（含已训练情况） |
-| GET | `/api/architectures/{key}/stat/` | 指定结构在给定类别数下的参数量、体积、CPU 推理耗时 |
-| GET/POST | `/api/datasets/` | 数据集列表 / 上传 zip 数据集 |
-| POST | `/api/datasets/build-demo/` | 一键生成演示数据集 |
-| GET | `/api/datasets/{id}/samples/` | 样本图片地址列表 |
-| GET/POST | `/api/training-runs/` | 训练任务列表 / 创建并启动训练 |
-| GET | `/api/training-runs/{id}/progress/` | 轻量进度轮询（状态、进度、曲线） |
-| GET | `/api/training-runs/{id}/log/` | 训练日志（`?tail=200`） |
+| POST | `/api/auth/login/` | 登录 |
+| POST | `/api/auth/logout/` | 退出 |
+| GET/PATCH | `/api/auth/profile/` | 当前用户 |
+| POST | `/api/auth/password/` | 修改密码 |
+| GET | `/api/auth/config/` | 登录页配置 |
+| GET/POST | `/api/users/` | 用户列表 / 创建 |
+| PATCH/DELETE | `/api/users/{id}/` | 编辑 / 删除用户 |
+| GET/POST | `/api/datasets/` | 数据集列表 / ZIP 上传 |
+| POST | `/api/datasets/build-demo/` | 生成演示数据集 |
+| GET | `/api/datasets/{id}/samples/` | 数据集样例 |
+| GET/POST | `/api/training-runs/` | 任务列表 / 创建任务 |
+| GET | `/api/training-runs/recognizable/` | 可用于识别的任务 |
+| GET | `/api/training-runs/{id}/samples/` | 任务数据集样例 |
+| GET | `/api/training-runs/{id}/progress/` | 训练进度 |
+| GET | `/api/training-runs/{id}/log/` | 训练日志 |
 | POST | `/api/training-runs/{id}/cancel/` | 中止训练 |
-| GET | `/api/trained-models/` | 已训练模型列表 |
-| POST | `/api/trained-models/{id}/activate/` | 设为该结构的默认推理模型 |
-| POST | `/api/trained-models/{id}/evaluate/` | 用数据集重新评估，刷新混淆矩阵 |
-| GET | `/api/trained-models/{id}/download/` | 下载权重 `.pt` |
-| POST | `/api/recognize/` | 单图识别（`image` + `architecture`/`trained_model` + `top_k`） |
-| POST | `/api/recognize/compare/` | 多模型对比（`image` + `architectures=a,b,c`） |
-| POST | `/api/recognize/batch/` | 批量识别（`images` 多文件） |
-| GET | `/api/recognize/sample/?label=star` | 生成一张合成样例图，便于无图快速体验 |
-| GET | `/api/records/` | 识别历史（支持模型/类别/来源/时间筛选） |
-| GET | `/api/records/stats/` | 识别统计（每日趋势、类别分布、模型分布、平均置信度与耗时） |
+| GET | `/api/trained-models/` | 已训练模型 |
+| POST | `/api/trained-models/{id}/activate/` | 激活默认模型 |
+| POST | `/api/trained-models/{id}/evaluate/` | 重新评估 |
+| GET | `/api/trained-models/{id}/download/` | 下载权重 |
+| POST | `/api/recognize/` | 单图分类 |
+| POST | `/api/recognize/batch/` | 批量识别 |
+| POST | `/api/recognize/compare/` | 多模型对比 |
+| GET | `/api/recognize/sample/` | 内置样例图 |
+| GET | `/api/records/` | 识别历史，可加 `grouped=1` |
+| GET | `/api/records/stats/` | 历史统计 |
+| GET | `/api/records/options/` | 可用任务、结构和类别 |
+| DELETE | `/api/records/{id}/` | 删除记录 |
+| POST | `/api/records/clear/` | 清空记录 |
 
----
+## 十二、Git 中不会保存的数据
 
-## 六、常见问题
+以下内容被 `.gitignore` 忽略：
 
-**Q：登录页显示的是空校徽 / 想换成学校官方校徽？**
-把官方校徽图片命名为 `logo.png` 放进 `frontend/public/`，重新执行 `npm run build` 即可自动替换；
-不放置该文件时会使用内置的圆形占位徽标。校名、英文名、页脚等文案可在
-`backend/config/settings.py` 的 `SITE_NAME` / `UNIVERSITY_NAME` / `UNIVERSITY_EN_NAME` 中修改。
-
-**Q：忘记密码或需要新增账号？**
-执行 `python manage.py create_default_user --reset` 重置默认账号密码；新增指定账号可执行
-`python manage.py create_default_user --username 张三 --password 123456`
-（加 `--superuser` 则同时获得 Django Admin 权限），也可以直接访问 `/admin/` 用管理员账号在后台维护用户。
-
-**Q：没有 GPU 能跑吗？**
-能。系统默认 `auto` 选择设备（CUDA → MPS → CPU）。演示数据集只有 64×64，CPU 上 LeNet-5
-十几秒、ResNet-18 约 100 秒即可训练完成。VGG-16 参数约 138M，CPU 训练会明显变慢，建议
-减小输入尺寸或降低轮数。
-
-**Q：如何换成自己的数据集？**
-把数据整理成 ImageFolder 结构：
-
-```
-my_dataset/
-├── cat/*.jpg
-├── dog/*.jpg
-└── ...
+```text
+.venv/
+work/
+backend/db.sqlite3
+backend/data/
+backend/media/
+frontend/node_modules/
+frontend/dist/
 ```
 
-打包成 zip 后在「数据集」页面上传即可；也支持 `my_dataset/train/<类别>` 与 `my_dataset/val/<类别>`
-的显式划分方式（此时不会再次随机切分）。类目录名（英文）会自动作为类别标签。
+因此从 GitHub 克隆后需要：
 
-**Q：为什么训练精度不高？**
-检查三点：① 训练轮数是否足够（演示数据集建议 ≥10 轮）；② 输入尺寸是否过小（ResNet 系列建议 ≥64）；
-③ 学习率是否合适（SGD 建议 0.01，Adam 建议 0.001）。也可以开启「数据增强」「标签平滑」，
-或在样本不均衡时打开类别加权损失。
+1. 安装 Python 和前端依赖。
+2. 重新构建 `frontend/dist`。
+3. 创建数据库并执行迁移。
+4. 重新上传数据集或生成演示数据。
+5. 重新训练模型。
 
-**Q：权重文件放在哪？**
-`backend/data/weights/<数据集名>/<结构>_<数据集ID>_<时间戳>.pt`，文件内同时保存了
-`state_dict`、类别列表、输入尺寸、训练历史与评估指标，可直接用 PyTorch 加载使用。
+已有业务数据需要单独备份：
 
-数据库里记录的是**相对 `backend/` 的相对路径**（如 `data/weights/演示数据集-几何图形/xxx.pt`），读取时才拼成绝对路径，
-因此整个项目目录改名、搬迁或换机器都不需要改数据。若库里已经存过绝对路径，执行 `python manage.py make_paths_relative`
-可一键批量转成相对路径（加 `--dry-run` 先预览，幂等，SQLite / MySQL 通用）。
+```text
+backend/data/
+backend/media/
+MySQL 数据库
+```
 
-**Q：`ml/` 目录可以脱离 Django 单独用吗？**
-可以。`ml/` 只依赖 PyTorch / torchvision / PIL / numpy，不 import 任何 Django 模块，
-适合直接拿来做课程实验或迁移到别的项目。
+## 详细业务流程
 
-**Q：数据库用的是哪个？能换吗？**
-默认 SQLite（`backend/db.sqlite3`，零配置），可以一键换成 MySQL。最省事的方式是用 Docker：
-`docker compose up -d` 启动数据库，再执行 `bash scripts/migrate_to_mysql.sh` 迁移数据，
-之后带上 `IR_DB_ENGINE=mysql` 等环境变量启动即可，详细步骤见上文「5. 切换到 MySQL（可选）」。
-由于全部通过 Django ORM 访问、没有手写 SQL，换成 PostgreSQL 也只需改 `settings.py` 里的 `ENGINE`。
+### 1. 登录与权限
+
+系统使用 DRF Token 认证。登录成功后，前端把 Token 和用户信息保存到浏览器，
+Axios 会自动添加：
+
+```http
+Authorization: Token <token>
+```
+
+权限分为：
+
+- 普通用户：查看看板、模型、识别、对比和识别历史。
+- 管理员：额外拥有数据集成、训练任务、模型管理、删除识别记录和用户管理权限。
+
+接口权限以后端校验为准，不能只通过隐藏前端按钮实现安全控制。
+
+### 2. 数据集生命周期
+
+```text
+选择 ZIP
+  ↓
+上传到临时目录
+  ↓
+解压
+  ↓
+识别实际数据根目录
+  ↓
+按任务类型校验
+  ↓
+写入 Dataset
+  ↓
+扫描类别和样本统计
+  ↓
+供训练任务选择
+```
+
+上传接口只接受 `.zip`，默认限制为 500 MB。
+
+数据根目录规则：
+
+- 如果 ZIP 内只有一个顶层文件夹，该文件夹被视为数据集根目录。
+- 如果 ZIP 内直接包含 `train/` 或类别目录，则解压目录直接作为根目录。
+- 数据集名称必须唯一。
+- 校验失败时，已经解压的数据会清理。
+
+数据集表保存：
+
+```text
+名称、任务类型、说明、目录路径
+类别数、类别名、类别分布
+图片总数、训练数量、验证数量
+```
+
+### 3. 训练数据划分
+
+#### 图片识别
+
+- 有 `train/val` 或 `train/test`：使用固定划分。
+- 只有类别目录：按 `val_split` 分层随机划分。
+
+#### 目标检测
+
+- 有 `images/val` 和 `labels/val`：使用固定划分。
+- 只有训练集：图片与标注成对随机划分。
+
+#### 语义分割
+
+- 同时有 `images/val` 和 `masks/val`：使用固定划分。
+- 只有 `images/train + masks/train`：图片与掩膜成对随机划分。
+
+因此，固定划分数据不会被训练参数中的 `val_split` 再次切分。
+
+### 4. 训练任务状态
+
+```text
+pending    排队中
+running    训练中
+success    已完成
+failed     训练失败
+canceled   已中止或提前停止
+```
+
+训练任务保存：
+
+- 网络结构、识别功能、数据集。
+- epochs、batch size、学习率、优化器、调度器。
+- 输入尺寸、线程数、验证集比例、随机种子。
+- 训练设备、数据增强、标签平滑、类别权重。
+- 当前进度、当前 epoch、历史曲线和日志。
+- 最终指标、耗时和错误信息。
+
+训练完成后自动生成已训练模型。若该结构和功能下没有激活模型，或新模型指标更高，
+新模型会自动设为默认模型。
+
+### 5. 训练指标
+
+图片识别：
+
+```text
+accuracy
+macro precision / recall / F1
+混淆矩阵
+分类别指标
+```
+
+目标检测：
+
+```text
+mAP50
+mAP50-95
+precision
+recall
+```
+
+语义分割：
+
+```text
+pixel accuracy
+mean IoU
+classification IoU
+混淆矩阵
+```
+
+### 6. 训练设备
+
+训练任务支持：
+
+| 值 | 含义 |
+| --- | --- |
+| `gpu` / `cuda` | 使用 CUDA GPU |
+| `cpu` | 使用 CPU |
+| `mps` | Apple Silicon Metal |
+| `auto` | 按 CUDA → MPS → CPU 自动选择 |
+
+显式选择不可用的 GPU 或 MPS 会返回错误；`auto` 会降级到 CPU。
+
+T4 等支持 FP16 的 GPU 在训练分类和分割任务时会启用 CUDA 混合精度。
+
+### 7. 模型和权重
+
+已训练模型保存：
+
+```text
+权重路径、网络结构、任务类型、数据集
+类别列表、类别数、输入尺寸
+验证指标、参数量、文件大小
+是否激活
+```
+
+权重目录：
+
+```text
+backend/data/weights/<数据集名称>/
+```
+
+数据库保存相对路径，读取时由 `backend/apps/recognition/paths.py` 解析为绝对路径。
+
+### 8. 单图与批量识别
+
+单图识别：
+
+```text
+一张图片 + 一个已训练模型
+```
+
+批量识别：
+
+```text
+最多 20 张图片 + 一个已训练模型
+```
+
+单图和批量识别都会为每张图片写入 `PredictionRecord`，并保存图片副本。
+
+分类推理当前固定使用 CPU；检测和分割推理可以接收 `device` 参数。
+
+### 9. 多模型对比
+
+对比约束：
+
+```text
+同一识别功能
+同一数据集
+2～6 个模型
+每个模型都有已完成训练任务
+权重文件存在
+```
+
+最佳模型选取：
+
+- 分类：宏 F1，其次准确率。
+- 检测：mAP50-95，其次 mAP50。
+- 分割：mIoU。
+
+检测实例匹配：
+
+1. 以最佳模型的检测实例作为参考。
+2. 按类别和 BBox IoU 一对一匹配。
+3. 超过阈值的同类实例视为相同实例。
+4. 高 IoU 但类别不同记为类别冲突。
+5. 其他模型未匹配的检测框记为额外实例。
+
+分割对比：
+
+- 比较模型掩膜之间的像素一致率。
+- 按类别计算 IoU。
+- 最佳模型作为参考结果。
+
+### 10. 识别批次
+
+`PredictionRecord.group_id` 表示一次识别请求：
+
+- 单图上传：通常一个批次一条结果。
+- 批量识别：同一批次包含多张图片的结果。
+- 多模型对比：同一张图片、多个模型共享一个 `group_id`。
+
+识别历史增加 `grouped=1` 时，会按 `group_id` 聚合，而不是直接把每条模型结果
+显示成重复图片。
+
+### 11. 操作日志
+
+操作日志不是后端审计表，而是当前浏览器会话日志：
+
+```text
+页面访问
+API 开始、成功、失败
+请求耗时
+当前用户
+错误信息
+关键业务结果
+```
+
+日志保存在浏览器 `sessionStorage`，不会进入 MySQL、`work/` 或 GitHub。
+
+## 数据模型关系
+
+```text
+Dataset
+  └── TrainingRun
+        └── TrainedModel
+              └── PredictionRecord
+
+User
+  └── PredictionRecord
+```
+
+核心表：
+
+| 表 | 内容 |
+| --- | --- |
+| `Dataset` | 数据集路径、任务类型、类别和样本统计 |
+| `TrainingRun` | 训练配置、状态、日志、指标和产出模型 |
+| `TrainedModel` | 权重、类别、输入尺寸和评估指标 |
+| `PredictionRecord` | 识别批次、模型、图片、结果、置信度和耗时 |
+| `User` | Django 用户和 Token |
+
+## 配置参数
+
+### Django
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `DJANGO_DEBUG` | `1` | 开启开发错误页和可浏览 API |
+| `DJANGO_SECRET_KEY` | 开发默认值 | 正式部署必须替换 |
+| `IR_SHOW_DEMO_ACCOUNT` | `1` | 是否显示登录页演示账号提示 |
+
+### 数据库
+
+| 环境变量 | 默认值 |
+| --- | --- |
+| `IR_DB_ENGINE` | `mysql` |
+| `IR_DB_NAME` | `image_recognition` |
+| `IR_DB_USER` | `ir_user` |
+| `IR_DB_PASSWORD` | `ir_pass_2026` |
+| `IR_DB_HOST` | `127.0.0.1` |
+| `IR_DB_PORT` | `3306` |
+
+`IR_DB_ENGINE=sqlite` 时使用 `backend/db.sqlite3`。
+
+### 数据和线程
+
+| 环境变量 | 用途 |
+| --- | --- |
+| `IR_DATA_DIR` | 覆盖数据集、权重和上传临时目录的根位置 |
+| `IR_TORCH_THREADS` | 覆盖 CPU 训练线程数 |
+
+### 前端
+
+| 环境变量 | 用途 |
+| --- | --- |
+| `VITE_BACKEND` | 仅 Vite 开发代理的后端地址 |
+
+开发示例：
+
+```bash
+VITE_BACKEND=http://127.0.0.1:8500 npm run dev
+```
+
+该变量不会写入生产版 Axios 请求地址。生产版仍使用相对路径 `/api`。
+
+## API 调用示例
+
+### 登录
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/auth/login/ \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"admin123"}'
+```
+
+保存返回的 Token：
+
+```bash
+TOKEN='登录返回的 token'
+```
+
+### 上传数据集
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/datasets/ \
+  -H "Authorization: Token $TOKEN" \
+  -F 'name=我的分类数据集' \
+  -F 'task_type=classification' \
+  -F 'description=课程实验数据' \
+  -F 'file=@dataset.zip'
+```
+
+### 创建训练任务
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/training-runs/ \
+  -H "Authorization: Token $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "ResNet18 实验",
+    "task_type": "classification",
+    "architecture": "resnet18",
+    "dataset": 1,
+    "epochs": 10,
+    "batch_size": 32,
+    "learning_rate": 0.01,
+    "weight_decay": 0.0001,
+    "optimizer": "sgd",
+    "scheduler": "cosine",
+    "image_size": 64,
+    "num_workers": 0,
+    "val_split": 0.2,
+    "label_smoothing": 0,
+    "seed": 42,
+    "device": "gpu",
+    "augment": true,
+    "max_batches_per_epoch": 0,
+    "class_weighted_loss": false
+  }'
+```
+
+### 查询可识别任务
+
+```bash
+curl -H "Authorization: Token $TOKEN" \
+  'http://127.0.0.1:8000/api/training-runs/recognizable/?task_type=classification'
+```
+
+### 单图识别
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/recognize/ \
+  -H "Authorization: Token $TOKEN" \
+  -F 'image=@test.jpg' \
+  -F 'trained_model=1' \
+  -F 'top_k=5'
+```
+
+### 批量识别
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/recognize/batch/ \
+  -H "Authorization: Token $TOKEN" \
+  -F 'images=@one.jpg' \
+  -F 'images=@two.jpg' \
+  -F 'trained_model=1'
+```
+
+### 多模型对比
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/recognize/compare/ \
+  -H "Authorization: Token $TOKEN" \
+  -F 'image=@test.jpg' \
+  -F 'task_type=classification' \
+  -F 'trained_models=1,2,3' \
+  -F 'top_k=3'
+```
+
+### 识别历史
+
+```bash
+curl -G -H "Authorization: Token $TOKEN" \
+  'http://127.0.0.1:8000/api/records/' \
+  --data-urlencode 'grouped=1' \
+  --data-urlencode 'task_type=classification' \
+  --data-urlencode 'architecture=resnet18' \
+  --data-urlencode 'training_run=1' \
+  --data-urlencode 'label=cat' \
+  --data-urlencode 'days=14'
+```
+
+## 部署检查清单
+
+### 构建前
+
+- [ ] 已执行 `npm ci && npm run build`
+- [ ] `frontend/dist/index.html` 存在
+- [ ] `frontend/dist/assets/` 存在
+- [ ] `uv.lock` 与 `pyproject.toml` 存在
+- [ ] 已确认 Docker Hub / GHCR 可以访问
+- [ ] 已为 Docker 配置镜像加速或代理
+- [ ] 已安装 NVIDIA Container Toolkit
+
+### 数据目录
+
+- [ ] `/data` 有足够空间
+- [ ] `/data/recognition/backend-data` 可写
+- [ ] `/data/recognition/media` 可写
+- [ ] `/data/recognition/mysql` 可由 MySQL 容器使用
+
+### 启动后
+
+- [ ] `docker compose ps` 中 MySQL 为 healthy
+- [ ] `docker compose ps` 中 app 正常运行
+- [ ] `/api/health/` 返回成功
+- [ ] 页面可以登录
+- [ ] `torch.cuda.is_available()` 为 `True`
+- [ ] `torch.cuda.device_count()` 与服务器 GPU 数一致
+
+## 数据备份与恢复
+
+### 必须备份
+
+```text
+MySQL 数据库
+/data/recognition/backend-data
+/data/recognition/media
+frontend/dist
+```
+
+### 不需要备份
+
+```text
+.venv
+frontend/node_modules
+work/.uv-cache
+Docker 构建缓存
+```
+
+数据库备份示例：
+
+```bash
+docker compose exec mysql mysqldump \
+  -uir_user -pir_pass_2026 image_recognition \
+  > recognition-db.sql
+```
+
+恢复时数据库必须为空或结构兼容：
+
+```bash
+docker compose exec -T mysql mysql \
+  -uir_user -pir_pass_2026 image_recognition \
+  < recognition-db.sql
+```
+
+文件备份：
+
+```bash
+tar -czf recognition-data.tar.gz \
+  /data/recognition/backend-data \
+  /data/recognition/media
+```
+
+只恢复数据库而不恢复模型权重和媒体图片，会导致模型下载、识别图片预览等接口失败。
+
+## 故障排查
+
+### `ModuleNotFoundError`
+
+```bash
+uv sync --frozen
+uv run python backend/manage.py check
+```
+
+### `Access denied for user`
+
+检查 Compose 和数据库中实际账号是否一致：
+
+```bash
+docker compose exec app env | grep IR_DB
+docker compose logs mysql
+```
+
+MySQL 环境变量只在首次初始化空数据目录时创建账号。
+
+### Docker Hub 拉取超时
+
+检查：
+
+```bash
+curl -I --max-time 10 https://registry-1.docker.io/v2/
+docker info | grep -A 5 -i 'Registry Mirrors'
+```
+
+需要配置 Docker daemon 镜像加速器、代理，或离线导入镜像。
+
+### GPU 容器报 `could not select device driver`
+
+```bash
+nvidia-ctk runtime configure --runtime=docker
+systemctl restart docker
+docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
+```
+
+### 页面 404 或 `COPY frontend/dist` 失败
+
+```bash
+cd frontend
+npm ci
+npm run build
+test -f dist/index.html
+```
+
+### 识别历史中图片 404
+
+数据库记录存在，但对应文件不在：
+
+```text
+/app/backend/media/uploads/
+```
+
+需要迁移原来的 `backend/media/`。
+
+### 语义分割上传失败
+
+检查：
+
+- 掩膜是否为 `L` 或 `P` PNG。
+- 图片与掩膜是否同名。
+- 尺寸是否一致。
+- 像素是否超过类别数。
+- 是否把 `255` 当作无效像素没有转换。
+
+### 大文件上传超时
+
+前端默认 Axios 超时为 120 秒。VOC 等大 ZIP 在慢速网络下可能超时。
+可缩小数据集、提高网络速度，或修改上传接口超时配置。
+
+## 十三、测试
+
+后端：
+
+```bash
+cd backend
+IR_DB_ENGINE=sqlite uv run python manage.py test apps.recognition.tests ml -v 1
+```
+
+前端：
+
+```bash
+cd frontend
+npm run build
+```
+
+Compose：
+
+```bash
+docker compose config
+```
+
+## 十四、已知限制
+
+- 训练当前使用 Django 进程内线程，不是 Celery 独立任务队列。
+- 多 GPU 服务器默认主要使用单张 GPU。
+- 图片分类推理固定使用 CPU；检测和分割可以传递显式推理设备。
+- 语义分割掩膜不能包含 `255` 等越界像素，公开数据集需要先转换。
+- 大文件上传受前端 120 秒 Axios 超时和网络速度影响。
+- `runserver` 适合课程演示，正式部署应使用 Gunicorn/Nginx。
+- Docker Hub 网络受限时，需要配置镜像加速器、代理或离线导入镜像。

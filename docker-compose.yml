@@ -3,8 +3,8 @@
 #   docker compose up -d --build     构建应用并启动两个容器
 #   docker compose ps                查看服务状态
 #   docker compose logs -f app       查看应用日志
-#   docker compose down              停止容器，保留数据库与业务数据
-#   docker compose down -v           停止容器并删除全部数据卷（慎用）
+#   docker compose down              停止容器，/data 中的数据继续保留
+#   数据目录                          /data/recognition/{mysql,backend-data,media}
 
 services:
   app:
@@ -32,8 +32,9 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - recognition_data:/app/backend/data
-      - recognition_media:/app/backend/media
+      # 系统盘仅剩约 114 GB，业务数据放到 10 TB 数据盘。
+      - /data/recognition/backend-data:/app/backend/data
+      - /data/recognition/media:/app/backend/media
     shm_size: 2gb
     deploy:
       resources:
@@ -63,15 +64,10 @@ services:
     ports:
       - "3306:3306"                              # 本机 3306 -> 容器 3306
     volumes:
-      - mysql_data:/var/lib/mysql                # 数据持久化，容器删除也不丢数据
+      - /data/recognition/mysql:/var/lib/mysql   # 使用 /data 大数据盘持久化
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uir_user", "-pir_pass_2026"]
       interval: 5s
       timeout: 5s
       retries: 30
       start_period: 40s
-
-volumes:
-  mysql_data:
-  recognition_data:
-  recognition_media:

@@ -71,10 +71,10 @@ ASGI_APPLICATION = "config.asgi.application"
 #   export IR_DB_PORT=3306
 #
 # 驱动优先使用 mysqlclient，未安装时自动回退到纯 Python 的 PyMySQL（无需编译）。
-#DB_ENGINE = os.environ.get("IR_DB_ENGINE", "sqlite").strip().lower()
+DB_ENGINE = os.environ.get("IR_DB_ENGINE", "sqlite").strip().lower()
 
 #使用mysql数据库
-DB_ENGINE = os.environ.get("IR_DB_ENGINE", "mysql").strip().lower()
+#DB_ENGINE = os.environ.get("IR_DB_ENGINE", "mysql").strip().lower()
 
 if DB_ENGINE in {"mysql", "mariadb"}:
     try:  # mysqlclient

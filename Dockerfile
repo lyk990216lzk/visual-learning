@@ -1,21 +1,52 @@
-# 单容器运行方案：Django API + 已构建的 Vue 页面。
-# CUDA 机器运行时仍需通过 --gpus all 或 Compose 的 gpus 配置透传 GPU。
-FROM python:3.10-slim-bookworm
+# syntax=docker/dockerfile:1.7
 
-# 使用与项目锁文件对应的 uv 版本。
+# 目标运行环境：x86_64、NVIDIA Tesla T4、驱动 580+、CUDA 13、Linux 服务器。
+# 系统盘剩余空间有限，因此使用构建阶段 + 精简运行镜像，并排除 uv 下载缓存。
+
+# ------------------------------------------------------------------
+# 依赖构建阶段
+# ------------------------------------------------------------------
+FROM python:3.10-slim-bookworm AS dependencies
+
 COPY --from=ghcr.io/astral-sh/uv:0.11.17 /uv /uvx /bin/
 
-# 单容器默认使用 SQLite；连接 MySQL 时可通过环境变量覆盖。
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    UV_COMPILE_BYTECODE=1 \
+ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_PYTHON=3.10 \
-    TZ=Asia/Shanghai \
+    UV_CONCURRENT_DOWNLOADS=8 \
+    UV_HTTP_TIMEOUT=300
+
+WORKDIR /app
+
+COPY pyproject.toml uv.lock /app/
+
+# 缓存只存在于 Docker 构建缓存中，不进入最终镜像。
+RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
+    uv sync --frozen --no-dev --no-install-project
+
+
+# ------------------------------------------------------------------
+# 精简运行阶段
+# ------------------------------------------------------------------
+FROM python:3.10-slim-bookworm AS runtime
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
     PATH=/opt/venv/bin:$PATH \
+    TZ=Asia/Shanghai \
     DJANGO_SETTINGS_MODULE=config.settings \
-    IR_DB_ENGINE=sqlite
+    IR_DB_ENGINE=sqlite \
+    IR_DATA_DIR=/app/backend/data \
+    OMP_NUM_THREADS=8 \
+    MKL_NUM_THREADS=8 \
+    TORCH_CUDA_ARCH_LIST=7.5 \
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+    TORCH_HOME=/app/backend/data/cache/torch \
+    YOLO_CONFIG_DIR=/app/backend/data/cache/ultralytics \
+    MPLCONFIGDIR=/app/backend/data/cache/matplotlib \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -32,20 +63,22 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# 先安装依赖，使业务代码变化时仍可复用依赖层。
-COPY pyproject.toml uv.lock /app/
-RUN uv sync --frozen --no-dev --no-install-project
+# 同一 Python 基础版本下复用依赖环境，不复制 uv 缓存和 uv 可执行文件。
+COPY --from=dependencies /opt/venv /opt/venv
 
-# 仅复制运行所需代码，不把 .venv、数据集、媒体文件、Node 依赖和 work 缓存带入镜像。
+# 仅复制运行所需代码和已经构建好的前端。
 COPY backend/manage.py /app/backend/manage.py
 COPY backend/config /app/backend/config
 COPY backend/apps /app/backend/apps
 COPY backend/ml /app/backend/ml
-
-# 单端口方案由 Django 托管已经构建好的前端。
 COPY frontend/dist /app/frontend/dist
 
-RUN mkdir -p /app/backend/data /app/backend/media \
+RUN mkdir -p \
+        /app/backend/data \
+        /app/backend/data/cache/torch \
+        /app/backend/data/cache/ultralytics \
+        /app/backend/data/cache/matplotlib \
+        /app/backend/media \
     && ln -s /app/backend/data/db.sqlite3 /app/backend/db.sqlite3
 
 VOLUME ["/app/backend/data", "/app/backend/media"]
@@ -57,5 +90,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
 
 WORKDIR /app/backend
 
-# 自动执行数据库迁移和默认账号初始化，然后启动单进程 Django。
-CMD ["sh", "-c", "uv run --no-sync python manage.py migrate --noinput && uv run --no-sync python manage.py create_default_user && exec uv run --no-sync python manage.py runserver 0.0.0.0:8000 --noreload"]
+# 默认 SQLite 可直接单容器运行；Compose 会覆盖成 MySQL。
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py create_default_user && exec python manage.py runserver 0.0.0.0:8000 --noreload"]

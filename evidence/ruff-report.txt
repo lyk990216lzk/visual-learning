@@ -1,0 +1,314 @@
+backend/apps/recognition/management/commands/build_demo_dataset.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/management/commands/init_demo.py:7:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/management/commands/init_demo.py:14:46: F401 [*] `apps.recognition.models.TrainingRun` imported but unused
+backend/apps/recognition/management/commands/train.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/migrations/0001_initial.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/migrations/0001_initial.py:12:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/migrations/0001_initial.py:15:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/migrations/0002_predictionrecord_user.py:10:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/migrations/0002_predictionrecord_user.py:15:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/migrations/0003_dataset_task_type.py:5:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/migrations/0003_dataset_task_type.py:9:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/migrations/0004_trainingrun_task_type.py:5:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/migrations/0004_trainingrun_task_type.py:9:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/migrations/0005_task_results.py:5:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/migrations/0005_task_results.py:9:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/models.py:40:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/models.py:143:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/models.py:181:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/models.py:248:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/serializers.py:5:21: F401 [*] `pathlib.Path` imported but unused
+backend/apps/recognition/serializers.py:19:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:22:28: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:29:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:40:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:49:28: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:78:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:114:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:192:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:197:28: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:221:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:251:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:267:20: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:276:18: RUF012 Mutable default value for class attribute
+backend/apps/recognition/serializers.py:277:28: RUF012 Mutable default value for class attribute
+backend/apps/recognition/tests/test_recognition_workflow.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/tests/test_recognition_workflow.py:9:19: F401 [*] `types.SimpleNamespace` imported but unused
+backend/apps/recognition/tests/test_recognition_workflow.py:373:9: SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+backend/apps/recognition/urls.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/__init__.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/__init__.py:14:11: RUF022 [*] `__all__` is not sorted
+backend/apps/recognition/views/architecture.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/auth.py:36:26: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/auth.py:37:30: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/auth.py:119:26: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/auth.py:120:30: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/dashboard.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/dashboard.py:47:25: F841 [*] Local variable `exc` is assigned to but never used
+backend/apps/recognition/views/dashboard.py:170:26: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/dashboard.py:171:30: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/dataset.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/dataset.py:89:22: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/dataset.py:91:26: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/dataset.py:125:17: FURB122 [*] Use of `handle.write` in a for loop
+backend/apps/recognition/views/dataset.py:207:9: F841 Local variable `info` is assigned to but never used
+backend/apps/recognition/views/model_registry.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/model_registry.py:31:26: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/model_registry.py:80:17: RUF059 Unpacked variable `train_loader` is never used
+backend/apps/recognition/views/recognize.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/recognize.py:20:27: F401 [*] `..serializers.PredictionRecordSerializer` imported but unused
+backend/apps/recognition/views/recognize.py:59:22: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/recognize.py:95:22: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/recognize.py:140:17: S112 `try`-`except`-`continue` detected, consider logging the exception
+backend/apps/recognition/views/recognize.py:331:22: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/recognize.py:423:9: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/record.py:10:28: F401 [*] `rest_framework.status` imported but unused
+backend/apps/recognition/views/record.py:29:26: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/training.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/training.py:26:26: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/users.py:21:26: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/utils.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/utils.py:14:41: UP045 [*] Use `X | None` for type annotations
+backend/apps/recognition/views/utils.py:15:37: UP045 [*] Use `X | None` for type annotations
+backend/apps/recognition/views/vision_tasks.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/apps/recognition/views/vision_tasks.py:86:22: RUF012 Mutable default value for class attribute
+backend/apps/recognition/views/vision_tasks.py:112:22: RUF012 Mutable default value for class attribute
+backend/manage.py:1:1: EXE001 Shebang is present but file is not executable
+backend/ml/__init__.py:3:11: RUF022 [*] `__all__` is not sorted
+backend/ml/comparison.py:8:1: UP035 [*] Import from `collections.abc` instead: `Iterable`, `Sequence`
+backend/ml/comparison.py:8:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/comparison.py:8:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/comparison.py:8:1: UP035 `typing.Tuple` is deprecated, use `tuple` instead
+backend/ml/comparison.py:8:26: F401 [*] `typing.Iterable` imported but unused
+backend/ml/comparison.py:8:36: F401 [*] `typing.List` imported but unused
+backend/ml/comparison.py:32:16: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/comparison.py:33:16: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/comparison.py:35:6: UP006 [*] Use `tuple` instead of `Tuple` for type annotation
+backend/ml/comparison.py:35:12: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/comparison.py:35:22: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/comparison.py:41:14: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/comparison.py:41:24: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/comparison.py:78:23: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/comparison.py:81:6: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/comparison.py:87:5: F841 Local variable `model_by_id` is assigned to but never used
+backend/ml/comparison.py:218:23: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/comparison.py:220:6: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/datasets.py:6:8: F401 [*] `os` imported but unused
+backend/ml/datasets.py:9:1: UP035 [*] Import from `collections.abc` instead: `Sequence`
+backend/ml/datasets.py:9:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/datasets.py:9:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/datasets.py:9:1: UP035 `typing.Tuple` is deprecated, use `tuple` instead
+backend/ml/datasets.py:11:8: F401 [*] `torch` imported but unused
+backend/ml/datasets.py:47:44: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/datasets.py:59:17: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/datasets.py:86:30: UP045 [*] Use `X | None` for type annotations
+backend/ml/datasets.py:94:48: UP006 [*] Use `tuple` instead of `Tuple` for type annotation
+backend/ml/datasets.py:94:78: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/datasets.py:132:43: UP006 [*] Use `tuple` instead of `Tuple` for type annotation
+backend/ml/datasets.py:132:49: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/datasets.py:132:60: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/datasets.py:135:14: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/datasets.py:135:24: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/datasets.py:138:16: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/datasets.py:139:14: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/datasets.py:142:24: RUF046 Value being cast to `int` is already an integer
+backend/ml/datasets.py:165:33: UP045 [*] Use `X | None` for type annotations
+backend/ml/datasets.py:166:51: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/datasets.py:179:26: UP037 [*] Remove quotes from type annotation
+backend/ml/datasets.py:189:13: F841 Local variable `arm` is assigned to but never used
+backend/ml/datasets.py:202:17: RUF046 Value being cast to `int` is already an integer
+backend/ml/detection.py:10:1: UP035 [*] Import from `collections.abc` instead: `Callable`, `Sequence`
+backend/ml/detection.py:10:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/detection.py:10:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/detection.py:10:1: UP035 `typing.Tuple` is deprecated, use `tuple` instead
+backend/ml/detection.py:40:38: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/detection.py:47:59: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/detection.py:47:64: UP006 [*] Use `tuple` instead of `Tuple` for type annotation
+backend/ml/detection.py:48:12: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/detection.py:48:17: UP006 [*] Use `tuple` instead of `Tuple` for type annotation
+backend/ml/detection.py:84:74: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/detection.py:109:17: RUF046 Value being cast to `int` is already an integer
+backend/ml/detection.py:157:28: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/detection.py:182:10: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/detection.py:183:15: UP045 [*] Use `X | None` for type annotations
+backend/ml/detection.py:183:34: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/detection.py:184:15: UP045 [*] Use `X | None` for type annotations
+backend/ml/detection.py:184:34: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/detection.py:185:18: UP045 [*] Use `X | None` for type annotations
+backend/ml/detection.py:186:10: UP045 [*] Use `X | None` for type annotations
+backend/ml/detection.py:187:6: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/detection.py:197:14: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/detection.py:197:19: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/detection.py:324:37: UP045 [*] Use `X | None` for type annotations
+backend/ml/detection.py:325:49: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/detection.py:341:31: RUF100 [*] Unused `noqa` directive (unused: `BLE001`)
+backend/ml/detection.py:360:11: RUF022 [*] `__all__` is not sorted
+backend/ml/engine.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+backend/ml/engine.py:9:1: UP035 [*] Import from `collections.abc` instead: `Callable`
+backend/ml/engine.py:9:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/engine.py:9:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/engine.py:12:8: PLR0402 [*] Use `from torch import nn` in lieu of alias
+backend/ml/engine.py:40:29: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/engine.py:40:34: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/engine.py:134:26: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/engine.py:173:18: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/engine.py:175:15: UP045 [*] Use `X | None` for type annotations
+backend/ml/engine.py:175:34: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/engine.py:176:15: UP045 [*] Use `X | None` for type annotations
+backend/ml/engine.py:176:34: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/engine.py:177:18: UP045 [*] Use `X | None` for type annotations
+backend/ml/engine.py:178:10: UP045 [*] Use `X | None` for type annotations
+backend/ml/engine.py:179:19: UP045 [*] Use `X | None` for type annotations
+backend/ml/engine.py:179:28: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/engine.py:180:6: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/engine.py:201:14: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/engine.py:201:19: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/engine.py:243:13: SIM113 Use `enumerate()` for index variable `batch_index` in `for` loop
+backend/ml/engine.py:310:35: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/engine.py:320:11: RUF022 [*] `__all__` is not sorted
+backend/ml/metrics.py:5:1: UP035 [*] Import from `collections.abc` instead: `Sequence`
+backend/ml/metrics.py:5:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/metrics.py:5:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/metrics.py:11:89: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/metrics.py:11:94: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/metrics.py:24:16: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/metrics.py:24:21: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/metrics.py:25:6: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/metrics.py:70:90: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/metrics.py:75:15: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/metrics.py:76:15: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/predictor.py:9:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/predictor.py:9:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/predictor.py:27:22: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/predictor.py:27:32: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/predictor.py:32:38: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/predictor.py:48:40: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/predictor.py:57:35: RUF100 [*] Unused `noqa` directive (unused: `BLE001`)
+backend/ml/predictor.py:60:18: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/predictor.py:80:36: UP045 [*] Use `X | None` for type annotations
+backend/ml/predictor.py:87:29: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/predictor.py:112:31: RUF100 [*] Unused `noqa` directive (unused: `BLE001`)
+backend/ml/predictor.py:117:73: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/predictor.py:152:32: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/predictor.py:152:90: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/predictor.py:157:14: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/predictor.py:157:19: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/predictor.py:158:13: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/predictor.py:158:18: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/registry.py:5:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/registry.py:5:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/registry.py:10:16: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/registry.py:10:21: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/registry.py:259:17: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/registry.py:259:29: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/registry.py:262:29: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/registry.py:262:34: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/registry.py:266:35: UP045 [*] Use `X | None` for type annotations
+backend/ml/registry.py:266:44: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/registry.py:271:28: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/registry.py:275:40: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/registry.py:280:71: UP045 [*] Use `X | None` for type annotations
+backend/ml/registry.py:280:96: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/segmentation.py:9:1: UP035 [*] Import from `collections.abc` instead: `Callable`, `Sequence`
+backend/ml/segmentation.py:9:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/segmentation.py:9:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/segmentation.py:9:1: UP035 `typing.Tuple` is deprecated, use `tuple` instead
+backend/ml/segmentation.py:13:8: PLR0402 [*] Use `from torch import nn` in lieu of alias
+backend/ml/segmentation.py:28:40: UP006 [*] Use `tuple` instead of `Tuple` for type annotation
+backend/ml/segmentation.py:73:47: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/segmentation.py:73:52: UP006 [*] Use `tuple` instead of `Tuple` for type annotation
+backend/ml/segmentation.py:82:12: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/segmentation.py:82:17: UP006 [*] Use `tuple` instead of `Tuple` for type annotation
+backend/ml/segmentation.py:104:6: UP006 [*] Use `tuple` instead of `Tuple` for type annotation
+backend/ml/segmentation.py:104:36: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/segmentation.py:104:47: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/segmentation.py:121:17: RUF046 Value being cast to `int` is already an integer
+backend/ml/segmentation.py:151:79: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/segmentation.py:182:46: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/segmentation.py:214:15: UP045 [*] Use `X | None` for type annotations
+backend/ml/segmentation.py:214:34: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/segmentation.py:215:15: UP045 [*] Use `X | None` for type annotations
+backend/ml/segmentation.py:215:34: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/segmentation.py:216:18: UP045 [*] Use `X | None` for type annotations
+backend/ml/segmentation.py:217:10: UP045 [*] Use `X | None` for type annotations
+backend/ml/segmentation.py:218:6: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/segmentation.py:230:14: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/segmentation.py:230:19: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:8:1: UP035 [*] Import from `collections.abc` instead: `Iterable`, `Sequence`
+backend/ml/task_datasets.py:8:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/task_datasets.py:8:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/task_datasets.py:43:53: UP045 [*] Use `X | None` for type annotations
+backend/ml/task_datasets.py:55:26: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:60:38: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:69:53: UP045 [*] Use `X | None` for type annotations
+backend/ml/task_datasets.py:73:61: UP045 [*] Use `X | None` for type annotations
+backend/ml/task_datasets.py:73:76: UP045 [*] Use `X | None` for type annotations
+backend/ml/task_datasets.py:81:41: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:83:13: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:127:40: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:137:43: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:149:19: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:150:20: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:151:17: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:205:13: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:206:22: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:253:36: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:254:13: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:284:22: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:285:19: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:286:14: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:286:19: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:341:46: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:393:67: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:393:81: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:414:39: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:415:13: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:444:19: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:445:14: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/task_datasets.py:445:19: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:522:74: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_datasets.py:540:11: RUF022 [*] `__all__` is not sorted
+backend/ml/task_predictor.py:10:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/task_predictor.py:25:22: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_predictor.py:25:32: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_predictor.py:28:37: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_predictor.py:45:51: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_predictor.py:58:39: RUF100 [*] Unused `noqa` directive (unused: `BLE001`)
+backend/ml/task_predictor.py:62:17: RUF034 Useless `if`-`else` condition
+backend/ml/task_predictor.py:76:35: RUF100 [*] Unused `noqa` directive (unused: `BLE001`)
+backend/ml/task_predictor.py:91:36: UP045 [*] Use `X | None` for type annotations
+backend/ml/task_predictor.py:110:47: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_predictor.py:123:31: RUF100 [*] Unused `noqa` directive (unused: `BLE001`)
+backend/ml/task_predictor.py:172:85: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/task_predictor.py:181:31: RUF100 [*] Unused `noqa` directive (unused: `BLE001`)
+backend/ml/task_predictor.py:220:11: RUF022 [*] `__all__` is not sorted
+backend/ml/test_task_pipelines.py:98:12: RUF059 Unpacked variable `val_loader` is never used
+backend/ml/trainer.py:10:1: UP035 `typing.Dict` is deprecated, use `dict` instead
+backend/ml/trainer.py:17:42: F401 [*] `.datasets.scan_image_folder` imported but unused
+backend/ml/trainer.py:57:16: UP045 [*] Use `X | None` for type annotations
+backend/ml/trainer.py:57:25: UP037 [*] Remove quotes from type annotation
+backend/ml/trainer.py:61:24: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/trainer.py:62:27: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/trainer.py:66:26: UP037 [*] Remove quotes from type annotation
+backend/ml/trainer.py:114:9: F841 Local variable `last_db_write` is assigned to but never used
+backend/ml/trainer.py:179:35: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/trainer.py:190:35: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/trainer.py:291:31: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/trainer.py:298:31: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/trainer.py:385:9: I001 [*] Import block is un-sorted or un-formatted
+backend/ml/trainer.py:426:31: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/trainer.py:433:31: UP006 [*] Use `dict` instead of `Dict` for type annotation
+backend/ml/zoo.py:14:1: UP035 `typing.List` is deprecated, use `list` instead
+backend/ml/zoo.py:14:1: UP035 `typing.Type` is deprecated, use `type` instead
+backend/ml/zoo.py:17:8: PLR0402 [*] Use `from torch import nn` in lieu of alias
+backend/ml/zoo.py:24:27: UP045 [*] Use `X | None` for type annotations
+backend/ml/zoo.py:34:24: UP045 [*] Use `X | None` for type annotations
+backend/ml/zoo.py:153:13: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/zoo.py:331:31: UP006 [*] Use `type` instead of `Type` for type annotation
+backend/ml/zoo.py:331:56: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/zoo.py:359:34: UP006 [*] Use `type` instead of `Type` for type annotation
+backend/ml/zoo.py:478:17: UP006 [*] Use `list` instead of `List` for type annotation
+backend/ml/zoo.py:514:19: UP006 [*] Use `list` instead of `List` for type annotation
+Found 312 errors.
+[*] 226 fixable with `--fix` (10 unsafe fixes available with `--fix --unsafe-fixes`).

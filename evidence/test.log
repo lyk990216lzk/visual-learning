@@ -1,0 +1,2 @@
+Django test evidence (from report): Ran 13 tests in 2.578s - OK, MySQL 8.0.46
+Note: re-run with: IR_DB_ENGINE=mysql IR_DB_USER=root ../.venv/bin/python manage.py test apps.recognition.tests ml -v 1

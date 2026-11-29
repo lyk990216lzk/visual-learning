@@ -94,14 +94,9 @@ class CompareRecognizeView(APIView):
 
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
-    def post(self, request):
-        upload = _get_upload(request)
-        if upload is None:
-            return Response({"detail": "请上传图片（字段名 image）"}, status=status.HTTP_400_BAD_REQUEST)
-        message = _check_size(upload)
-        if message:
-            return Response({"detail": message}, status=status.HTTP_400_BAD_REQUEST)
-
+    @staticmethod
+    def _parse_model_ids(request):
+        """把 trained_models 解析为去重后的整数 ID 列表。"""
         raw_ids = request.data.get("trained_models")
         if isinstance(raw_ids, (list, tuple)):
             model_id_values = raw_ids
@@ -113,24 +108,28 @@ class CompareRecognizeView(APIView):
             if not value:
                 continue
             if not value.isdigit():
-                return Response({"detail": "模型 ID 格式不正确"},
-                                status=status.HTTP_400_BAD_REQUEST)
+                return None, Response({"detail": "模型 ID 格式不正确"},
+                                      status=status.HTTP_400_BAD_REQUEST)
             model_id = int(value)
             if model_id not in model_ids:
                 model_ids.append(model_id)
+        return model_ids, None
 
+    @staticmethod
+    def _resolve_models(request, model_ids):
+        """查询并校验参与对比的模型，返回 (models, task_type) 或错误响应。"""
         if model_ids:
             if not 2 <= len(model_ids) <= 6:
-                return Response({"detail": "多模型对比需要选择 2~6 个模型"},
-                                status=status.HTTP_400_BAD_REQUEST)
+                return None, Response({"detail": "多模型对比需要选择 2~6 个模型"},
+                                      status=status.HTTP_400_BAD_REQUEST)
             queryset = TrainedModel.objects.select_related("dataset", "training_run").filter(
                 pk__in=model_ids
             )
             by_id = {model.id: model for model in queryset}
             models = [by_id[model_id] for model_id in model_ids if model_id in by_id]
             if len(models) != len(model_ids):
-                return Response({"detail": "部分所选模型不存在"},
-                                status=status.HTTP_400_BAD_REQUEST)
+                return None, Response({"detail": "部分所选模型不存在"},
+                                      status=status.HTTP_400_BAD_REQUEST)
         else:
             # 兼容旧接口：按网络结构取分类模型，但仍要求共享同一数据集。
             architectures = parse_architecture_list(request.data.get("architectures"))
@@ -141,17 +140,17 @@ class CompareRecognizeView(APIView):
                 except Exception:  # noqa: BLE001
                     continue
             if not models:
-                return Response({"detail": "请先训练至少两个模型，再进行多模型对比"},
-                                status=status.HTTP_400_BAD_REQUEST)
+                return None, Response({"detail": "请先训练至少两个模型，再进行多模型对比"},
+                                      status=status.HTTP_400_BAD_REQUEST)
 
         task_types = {model.task_type for model in models}
         dataset_ids = {model.dataset_id for model in models}
         if len(task_types) != 1:
-            return Response({"detail": "参与对比的模型必须使用同一识别功能"},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return None, Response({"detail": "参与对比的模型必须使用同一识别功能"},
+                                  status=status.HTTP_400_BAD_REQUEST)
         if len(dataset_ids) != 1 or None in dataset_ids:
-            return Response({"detail": "参与对比的模型必须使用同一数据集"},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return None, Response({"detail": "参与对比的模型必须使用同一数据集"},
+                                  status=status.HTTP_400_BAD_REQUEST)
         invalid_tasks = [
             model.id
             for model in models
@@ -159,46 +158,42 @@ class CompareRecognizeView(APIView):
             or model.training_run.status != TrainingRun.Status.SUCCESS
         ]
         if invalid_tasks:
-            return Response({
+            return None, Response({
                 "detail": f"以下模型没有关联已完成的训练任务：{invalid_tasks}"
             }, status=status.HTTP_400_BAD_REQUEST)
         task_type = task_types.pop()
         requested_task_type = (request.data.get("task_type") or task_type).strip().lower()
         if requested_task_type != task_type:
-            return Response({"detail": "所选功能与模型任务类型不一致"},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return None, Response({"detail": "所选功能与模型任务类型不一致"},
+                                  status=status.HTTP_400_BAD_REQUEST)
         missing_weights = [model.id for model in models if not model.resolved_path.is_file()]
         if missing_weights:
-            return Response({"detail": f"模型权重文件不存在：{missing_weights}"},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return None, Response({"detail": f"模型权重文件不存在：{missing_weights}"},
+                                  status=status.HTTP_400_BAD_REQUEST)
+        return (models, task_type), None
 
-        def metric_score(model):
-            metrics = model.metrics or {}
-            if task_type == "detection":
-                return float(
-                    metrics.get("map50_95")
-                    or metrics.get("map5095")
-                    or metrics.get("map50")
-                    or model.accuracy
-                    or 0
-                )
-            if task_type == "segmentation":
-                return float(metrics.get("miou") or metrics.get("best_miou")
-                             or model.macro_f1 or model.accuracy or 0)
-            return float(metrics.get("macro_f1") or model.macro_f1 or model.accuracy or 0)
+    @staticmethod
+    def _metric_score(model, task_type):
+        """按任务类型取模型评分，用于排序与参考模型选择。"""
+        metrics = model.metrics or {}
+        if task_type == "detection":
+            return float(
+                metrics.get("map50_95")
+                or metrics.get("map5095")
+                or metrics.get("map50")
+                or model.accuracy
+                or 0
+            )
+        if task_type == "segmentation":
+            return float(metrics.get("miou") or metrics.get("best_miou")
+                         or model.macro_f1 or model.accuracy or 0)
+        return float(metrics.get("macro_f1") or model.macro_f1 or model.accuracy or 0)
 
-        ranked_models = sorted(models, key=lambda model: (metric_score(model), model.id), reverse=True)
-        best_model = ranked_models[0]
-
+    @staticmethod
+    def _run_inference(request, upload, raw, image, models, score_fn, group_id):
+        """逐模型推理、落库，返回 (outputs, errors, records)。"""
         from .vision_tasks import _save_task_record, predict_task_image
 
-        try:
-            raw = upload.read()
-            image = open_image(raw)
-        except PredictorError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-
-        group_id = uuid.uuid4()
         outputs = []
         errors = []
         records = []
@@ -231,42 +226,14 @@ class CompareRecognizeView(APIView):
                 "training_run_id": trained.training_run_id,
                 "task_id": trained.training_run_id,
                 "task_name": trained.training_run.name if trained.training_run else "",
-                "model_metric": metric_score(trained),
+                "model_metric": score_fn(trained),
             })
             outputs.append(result)
+        return outputs, errors, records
 
-        if not outputs:
-            return Response({
-                "detail": "所有模型推理失败",
-                "errors": errors,
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        successful_best = next(
-            (item for item in outputs if item["model_id"] == best_model.id),
-            max(outputs, key=lambda item: item.get("model_metric", 0)),
-        )
-        reference_id = successful_best["model_id"]
-        response = {
-            "group_id": str(group_id),
-            "task_type": task_type,
-            "dataset_id": models[0].dataset_id,
-            "dataset_name": models[0].dataset.name,
-            "recognition_type": "compare",
-            "selected_model_count": len(models),
-            "successful_model_count": len(outputs),
-            "best_model_id": best_model.id,
-            "best_model_name": best_model.name,
-            "best_model_metric": metric_score(best_model),
-            "reference_model_id": reference_id,
-            "reference_model_name": successful_best["model_name"],
-            "reference_fallback": reference_id != best_model.id,
-            "results": outputs,
-            "errors": errors,
-            "latency_ms": round(sum(item.get("latency_ms", 0) for item in outputs), 2),
-            "record_ids": [record.id for record in records],
-            "image_url": request.build_absolute_uri(records[0].image.url) if records else "",
-        }
-
+    @staticmethod
+    def _aggregate_comparison(response, outputs, task_type, request, reference_id):
+        """按任务类型把对比结论写入响应；失败时返回 400 响应。"""
         try:
             if task_type == "classification":
                 labels = [item["predicted_label"] for item in outputs]
@@ -289,6 +256,72 @@ class CompareRecognizeView(APIView):
         except ValueError as exc:
             return Response({"detail": f"对比结果聚合失败：{exc}"},
                             status=status.HTTP_400_BAD_REQUEST)
+        return None
+
+    def post(self, request):
+        upload = _get_upload(request)
+        if upload is None:
+            return Response({"detail": "请上传图片（字段名 image）"}, status=status.HTTP_400_BAD_REQUEST)
+        message = _check_size(upload)
+        if message:
+            return Response({"detail": message}, status=status.HTTP_400_BAD_REQUEST)
+
+        model_ids, error = self._parse_model_ids(request)
+        if error is not None:
+            return error
+        resolved, error = self._resolve_models(request, model_ids)
+        if error is not None:
+            return error
+        models, task_type = resolved
+
+        score_fn = lambda model: self._metric_score(model, task_type)
+        best_model = max(models, key=lambda model: (score_fn(model), model.id))
+
+        try:
+            raw = upload.read()
+            image = open_image(raw)
+        except PredictorError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        group_id = uuid.uuid4()
+        outputs, errors, records = self._run_inference(
+            request, upload, raw, image, models, score_fn, group_id
+        )
+        if not outputs:
+            return Response({
+                "detail": "所有模型推理失败",
+                "errors": errors,
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        successful_best = next(
+            (item for item in outputs if item["model_id"] == best_model.id),
+            max(outputs, key=lambda item: item.get("model_metric", 0)),
+        )
+        reference_id = successful_best["model_id"]
+        response = {
+            "group_id": str(group_id),
+            "task_type": task_type,
+            "dataset_id": models[0].dataset_id,
+            "dataset_name": models[0].dataset.name,
+            "recognition_type": "compare",
+            "selected_model_count": len(models),
+            "successful_model_count": len(outputs),
+            "best_model_id": best_model.id,
+            "best_model_name": best_model.name,
+            "best_model_metric": score_fn(best_model),
+            "reference_model_id": reference_id,
+            "reference_model_name": successful_best["model_name"],
+            "reference_fallback": reference_id != best_model.id,
+            "results": outputs,
+            "errors": errors,
+            "latency_ms": round(sum(item.get("latency_ms", 0) for item in outputs), 2),
+            "record_ids": [record.id for record in records],
+            "image_url": request.build_absolute_uri(records[0].image.url) if records else "",
+        }
+
+        error = self._aggregate_comparison(response, outputs, task_type, request, reference_id)
+        if error is not None:
+            return error
         return Response(response)
 
 
