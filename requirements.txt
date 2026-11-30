@@ -6,7 +6,7 @@ Pillow==12.2.0
 numpy==2.2.6
 torch==2.12.0
 torchvision==0.27.0
-ultralytics>=8.3,<9
+ultralytics>=8.4.220,<9
 PyYAML>=6.0
 opencv-python>=4.8
 
