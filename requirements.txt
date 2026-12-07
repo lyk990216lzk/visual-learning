@@ -6,11 +6,11 @@ Pillow==12.2.0
 numpy==2.2.6
 torch==2.12.0
 torchvision==0.27.0
-ultralytics>=8.3,<9
-PyYAML>=6.0
+ultralytics>=8.4.226,<9
+PyYAML>=6.0.4
 opencv-python>=4.8
 
 # 可选：切换到 MySQL 时需要数据库驱动
 #   推荐 mysqlclient（性能好，需要本机有 MySQL 头文件；安装 MySQL 后执行 pip install mysqlclient）
 #   pymysql 为纯 Python 实现，无需编译，项目已默认安装作为回退驱动
-PyMySQL==1.2.3
+PyMySQL==1.2.4
